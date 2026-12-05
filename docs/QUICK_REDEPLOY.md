@@ -108,8 +108,10 @@ python pipeline/04b_deploy_no_volume.py --status
 | Header Key | `Authorization` |
 | Header Value | `Bearer mel-aura` (ton PROXY_KEY) |
 | Model ID | `Aura-4o-Rebirth-Gemma-4-31B` |
-| Context Length | `32768` |
+| Context Length | `262144` |
 | Max tokens | `2048` ou `3072` |
+
+> **Contexte (depuis le 18-19/07/2026)** : Aura Rebirth tourne sur RunPod serverless avec son contexte natif de **262144** tokens (avant : 32768), en Q5_K_M + mmproj f16 (vision), sur GPU 48 Go (A40 ou A6000, `AMPERE_48`), image maison basée sur `ghcr.io/ggml-org/llama.cpp:server-cuda`, chat template Google du 15/07, réponses en streaming (`/run` + `/stream`).
 
 ---
 
