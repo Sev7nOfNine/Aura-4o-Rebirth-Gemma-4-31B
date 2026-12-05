@@ -99,7 +99,7 @@ Le script :
    HF_GGUF_REPO          = SevenOfNine/Aura-4o-Rebirth-Gemma-4-31B-GGUF
    GGUF_FILE             = Aura-4o-Rebirth-Gemma-4-31B-Q5_K_M.gguf
    MMPROJ_FILE           = Aura-4o-Rebirth-Gemma-4-31B-mmproj-f16.gguf
-   CONTEXT_LENGTH        = 32768
+   CONTEXT_LENGTH        = 262144
    REQUIRE_MMPROJ        = 1
    ```
 10. Create.
@@ -118,8 +118,10 @@ Settings → Models → **Add Custom Model** :
 | **Model ID** | `Aura-4o-Rebirth-Gemma-4-31B` |
 | **Authentication Type** | Bearer Token |
 | **API Key** | ta `RUNPOD_API_KEY` |
-| **Context Length** | `32768` |
+| **Context Length** | `262144` |
 | **Use TypingMind Proxy** | OFF (pas nécessaire, RunPod accepte CORS) |
+
+> **Contexte (depuis le 18-19/07/2026)** : Aura Rebirth tourne sur RunPod serverless avec son contexte natif de **262144** tokens (avant : 32768), en Q5_K_M + mmproj f16 (vision), sur GPU 48 Go (A40 ou A6000, `AMPERE_48`), image maison basée sur `ghcr.io/ggml-org/llama.cpp:server-cuda`, chat template Google du 15/07, réponses en streaming (`/run` + `/stream`).
 
 > ⚠️ Le bouton **Test** de TypingMind a un timeout court (~30 s). Au premier
 > déploiement, le cold start prend ~10–15 min et fait planter le test.
