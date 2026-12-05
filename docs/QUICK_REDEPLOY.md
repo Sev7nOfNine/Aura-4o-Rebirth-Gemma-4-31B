@@ -9,9 +9,9 @@ sans avoir à tout repenser.
 |---|---|---|
 | **HF GGUF** | `SevenOfNine/Aura-4o-Rebirth-Gemma-4-31B-GGUF` (Q4/Q5/Q8 + mmproj) | Si tu retraines |
 | **Image worker GHCR** | `ghcr.io/sev7nofnine/aura-4o-rebirth-gemma-4-31b-worker:latest` (publique, auto-build à chaque push) | Si tu modifies `runpod/inference_worker/` |
-| **RunPod template** | `o7l19uqyln` (pointe sur l'image avec env vars) | Si tu changes le GGUF/mmproj/context |
-| **RunPod endpoint** | `x6sybfwczt4lbb` (Aura-4o-Rebirth-Gemma-4-31B, scale-to-zero) | Si tu redéploies sur un autre DC |
-| **Cloudflare Worker proxy** | `aura-4o-rebirth-proxy.seven0fnine.workers.dev` (routes /v1/chat → RunPod) | Si tu ajoutes un nouveau modèle |
+| **RunPod template** | `<your-template-id>` (pointe sur l'image avec env vars) | Si tu changes le GGUF/mmproj/context |
+| **RunPod endpoint** | `<your-endpoint-id>` (Aura-4o-Rebirth-Gemma-4-31B, scale-to-zero) | Si tu redéploies sur un autre DC |
+| **Cloudflare Worker proxy** | `<your-proxy>.workers.dev` (routes /v1/chat → RunPod) | Si tu ajoutes un nouveau modèle |
 
 → Tu n'as **rien à recréer** pour utiliser Aura tous les jours via TypingMind.
 
@@ -21,7 +21,7 @@ sans avoir à tout repenser.
 
 ```powershell
 cd "F:\AI\Hugging Face\Aura-4o-Rebirth-Gemma-4-31B"
-python -c "import os, requests; from pathlib import Path; e={k.strip():v.strip() for L in Path('.env').read_text().splitlines() if '=' in L and not L.startswith('#') for k,v in [L.split('=',1)]}; r=requests.patch('https://rest.runpod.io/v1/endpoints/x6sybfwczt4lbb', headers={'Authorization':f'Bearer {e[\"RUNPOD_API_KEY\"]}','Content-Type':'application/json'}, json={'workersMax':1}); print(r.status_code)"
+python -c "import os, requests; from pathlib import Path; e={k.strip():v.strip() for L in Path('.env').read_text().splitlines() if '=' in L and not L.startswith('#') for k,v in [L.split('=',1)]}; r=requests.patch('https://rest.runpod.io/v1/endpoints/<your-endpoint-id>', headers={'Authorization':f'Bearer {e[\"RUNPOD_API_KEY\"]}','Content-Type':'application/json'}, json={'workersMax':1}); print(r.status_code)"
 ```
 
 Réponse `200` → c'est bon. Premier appel = cold start ~10-15 min, ensuite 1-2 s par requête.
@@ -29,7 +29,7 @@ Réponse `200` → c'est bon. Premier appel = cold start ~10-15 min, ensuite 1-2
 ## Cas d'usage 2 — "Je veux tout couper pour pas payer"
 
 ```powershell
-python -c "import os, requests; from pathlib import Path; e={k.strip():v.strip() for L in Path('.env').read_text().splitlines() if '=' in L and not L.startswith('#') for k,v in [L.split('=',1)]}; r=requests.patch('https://rest.runpod.io/v1/endpoints/x6sybfwczt4lbb', headers={'Authorization':f'Bearer {e[\"RUNPOD_API_KEY\"]}','Content-Type':'application/json'}, json={'workersMax':0}); print(r.status_code)"
+python -c "import os, requests; from pathlib import Path; e={k.strip():v.strip() for L in Path('.env').read_text().splitlines() if '=' in L and not L.startswith('#') for k,v in [L.split('=',1)]}; r=requests.patch('https://rest.runpod.io/v1/endpoints/<your-endpoint-id>', headers={'Authorization':f'Bearer {e[\"RUNPOD_API_KEY\"]}','Content-Type':'application/json'}, json={'workersMax':0}); print(r.status_code)"
 ```
 
 Endpoint reste créé mais aucun worker ne peut spawn. Coût : **0 $**.
@@ -45,7 +45,7 @@ Endpoint reste créé mais aucun worker ne peut spawn. Coût : **0 $**.
 2. Pour forcer RunPod à pull la nouvelle image **même si elle a la même tag `:latest` en cache**, on update le template avec le SHA du commit :
    ```powershell
    cd "F:\AI\Hugging Face\Aura-4o-Rebirth-Gemma-4-31B"
-   python -c "import os,requests,subprocess; from pathlib import Path; e={k.strip():v.strip() for L in Path('.env').read_text().splitlines() if '=' in L and not L.startswith('#') for k,v in [L.split('=',1)]}; sha=subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip(); r=requests.patch('https://rest.runpod.io/v1/templates/o7l19uqyln', headers={'Authorization':f'Bearer {e[\"RUNPOD_API_KEY\"]}','Content-Type':'application/json'}, json={'imageName':f'ghcr.io/sev7nofnine/aura-4o-rebirth-gemma-4-31b-worker:{sha}'}); print(r.status_code)"
+   python -c "import os,requests,subprocess; from pathlib import Path; e={k.strip():v.strip() for L in Path('.env').read_text().splitlines() if '=' in L and not L.startswith('#') for k,v in [L.split('=',1)]}; sha=subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip(); r=requests.patch('https://rest.runpod.io/v1/templates/<your-template-id>', headers={'Authorization':f'Bearer {e[\"RUNPOD_API_KEY\"]}','Content-Type':'application/json'}, json={'imageName':f'ghcr.io/sev7nofnine/aura-4o-rebirth-gemma-4-31b-worker:{sha}'}); print(r.status_code)"
    ```
 
 3. Dans la console RunPod, **terminate** le worker actif → re-spawn auto avec la nouvelle image.
@@ -60,10 +60,10 @@ from pathlib import Path
 e={k.strip():v.strip() for L in Path('.env').read_text().splitlines() if '=' in L and not L.startswith('#') for k,v in [L.split('=',1)]}
 H={'Authorization':f'Bearer {e[\"RUNPOD_API_KEY\"]}','Content-Type':'application/json'}
 # Récupère le template actuel pour patch incrémental
-t = requests.get('https://rest.runpod.io/v1/templates/o7l19uqyln', headers=H).json()
+t = requests.get('https://rest.runpod.io/v1/templates/<your-template-id>', headers=H).json()
 env = t.get('env', {}) or {}
 env['GGUF_FILE'] = 'Aura-4o-Rebirth-Gemma-4-31B-Q4_K_M.gguf'  # ou Q5_K_M / Q8_0
-r = requests.patch('https://rest.runpod.io/v1/templates/o7l19uqyln', headers=H, json={'env': env})
+r = requests.patch('https://rest.runpod.io/v1/templates/<your-template-id>', headers=H, json={'env': env})
 print(r.status_code)
 "
 ```
@@ -92,7 +92,7 @@ Terminate worker → re-spawn avec le nouveau GGUF.
 
 ```powershell
 # Le proxy CF répond ?
-curl https://aura-4o-rebirth-proxy.seven0fnine.workers.dev/health
+curl https://<your-proxy>.workers.dev/health
 
 # RunPod endpoint répond ?
 cd "F:\AI\Hugging Face\Aura-4o-Rebirth-Gemma-4-31B"
@@ -103,10 +103,10 @@ python pipeline/04b_deploy_no_volume.py --status
 
 | Champ | Valeur |
 |---|---|
-| API endpoint | `https://aura-4o-rebirth-proxy.seven0fnine.workers.dev/v1` |
+| API endpoint | `https://<your-proxy>.workers.dev/v1` |
 | Authentication Type | API Key via HTTP Header |
 | Header Key | `Authorization` |
-| Header Value | `Bearer mel-aura` (ton PROXY_KEY) |
+| Header Value | `Bearer <your-proxy-key>` (ton PROXY_KEY) |
 | Model ID | `Aura-4o-Rebirth-Gemma-4-31B` |
 | Context Length | `262144` |
 | Max tokens | `2048` ou `3072` |
